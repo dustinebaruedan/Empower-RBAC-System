@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Dashboard | Empower</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="../js/db.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/ui.js"></script>
+  <script>var session = requireRole("staff");</script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a href="../home.html" class="logo" aria-label="Empower home"><span></span><span></span><span></span></a>
+      <span class="badge">Role: staff</span>
+    </div>
+    <div class="who">
+      <span>Signed in as <b id="who"></b></span>
+      <button id="logout" class="out" type="button">Logout</button>
+    </div>
+  </header>
+  <main>
+    <h1>Welcome to the Staff Dashboard</h1>
+    <p class="lead">Handle customer orders, test drives and daily tasks.</p>
+    <div class="stats">
+      <div class="stat"><small>Tasks left today</small><strong id="count">0</strong></div>
+      <div class="stat"><small>Test drives booked</small><strong id="s-drives">0</strong></div>
+      <div class="stat"><small>Deliveries this week</small><strong id="s-deliveries">0</strong></div>
+      <div class="stat"><small>Open support requests</small><strong id="s-tickets">0</strong></div>
+    </div>
+    <div class="grid2">
+      <section class="panel">
+        <h2>My tasks</h2>
+        <ul class="list" id="tasks"></ul>
+        <p id="m-tasks" class="note" role="status"></p>
+      </section>
+      <section class="panel">
+        <h2>Staff permissions</h2>
+        <div class="perms"><a class="chip" href="#sec-orders">Handle orders</a><a class="chip" href="#sec-drives">Book test drives</a><a class="chip" href="#sec-inventory">Update inventory</a><a class="chip" href="#sec-support">Customer support</a></div>
+        <p class="lead" style="margin:16px 0 0;font-size:12px">Staff cannot manage users or change system settings.</p>
+      </section>
+    </div>
+    <section class="panel" id="sec-orders">
+      <h2>Orders</h2>
+      <form class="row-form" id="f-order" novalidate>
+        <label>Customer<input name="customer" list="customers"></label>
+        <label>Item<select name="itemId" id="o-item"></select></label>
+        <label>Quantity<input name="qty" type="number" min="1" value="1"></label>
+        <label>Delivery date<input name="due" type="date"></label>
+        <button class="btn-s primary">Create order</button>
+      </form>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Order</th><th>Customer</th><th>Item</th><th>Total</th><th>Delivery</th><th>Status</th><th></th></tr></thead>
+          <tbody id="orders"></tbody>
+        </table>
+      </div>
+      <p id="m-orders" class="note" role="status"></p>
+    </section>
+    <section class="panel" id="sec-drives">
+      <h2>Test drives</h2>
+      <form class="row-form" id="f-drive" novalidate>
+        <label>Customer<input name="customer" list="customers"></label>
+        <label>Vehicle<select name="itemId" id="d-car"></select></label>
+        <label>Date<input name="date" type="date"></label>
+        <label>Time<input name="time" type="time" value="10:00"></label>
+        <button class="btn-s primary">Book test drive</button>
+      </form>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Customer</th><th>Vehicle</th><th>Date</th><th>Time</th><th>Status</th><th></th></tr></thead>
+          <tbody id="drives"></tbody>
+        </table>
+      </div>
+      <p id="m-drives" class="note" role="status"></p>
+    </section>
+    <section class="panel" id="sec-inventory">
+      <h2>Inventory</h2>
+      <p class="sub-text">Type a new stock count and press Enter. Prices are managed by an admin.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead>
+          <tbody id="inventory"></tbody>
+        </table>
+      </div>
+      <p id="m-inventory" class="note" role="status"></p>
+    </section>
+    <section class="panel" id="sec-support">
+      <h2>Customer support</h2>
+      <form class="row-form" id="f-ticket" novalidate>
+        <label>Customer<input name="customer" list="customers"></label>
+        <label>Issue<input name="subject"></label>
+        <label>Priority<select name="priority"><option>Normal</option><option>High</option></select></label>
+        <button class="btn-s primary">Log request</button>
+      </form>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Customer</th><th>Issue</th><th>Priority</th><th>Status</th><th>Resolution</th></tr></thead>
+          <tbody id="tickets"></tbody>
+        </table>
+      </div>
+      <p id="m-tickets" class="note" role="status"></p>
+    </section>
+    <datalist id="customers"></datalist>
+  </main>
+  <script>
+    if (session) document.getElementById("who").textContent = session.name;
+    document.getElementById("logout").addEventListener("click", logout);
+    if (session) {
+      const $ = UI.$, el = UI.el;
+      const drafts = {}; 
+
+      UI.form("f-order", "m-orders", Store.addOrder);
+      UI.form("f-drive", "m-drives", Store.bookDrive);
+      UI.form("f-ticket", "m-tickets", Store.addTicket);
+
+      UI.start(function (d) {
+        const today = Store.today(), week = Store.week();
+        const mine = d.tasks.filter(function (t) { return t.assignee === null || t.assignee === session.id; });
+
+        $("count").textContent = mine.filter(function (t) { return !t.done && t.due <= today; }).length;
+        $("s-drives").textContent = d.drives.filter(function (t) { return t.status === "Booked"; }).length;
+        $("s-deliveries").textContent = d.orders.filter(function (o) { return o.status !== "Cancelled" && o.due >= week.start && o.due <= week.end; }).length;
+        $("s-tickets").textContent = d.tickets.filter(function (t) { return t.status === "Open"; }).length;
+
+        $("tasks").replaceChildren.apply($("tasks"), mine.length ? mine.map(function (t) {
+          const box = el("input", { type: "checkbox", checked: t.done });
+          box.addEventListener("change", function () { UI.run("m-tasks", function () { Store.toggleTask(t.id, box.checked); }); });
+          return el("li", { className: t.done ? "done" : "" }, [
+            el("label", {}, [box, el("span", { textContent: t.title })]),
+            el("small", { className: "sub-text", textContent: (!t.done && t.due < today ? "Overdue · " : "") + UI.date(t.due) })
+          ]);
+        }) : [el("li", { className: "empty", textContent: "No tasks assigned." })]);
+
+        UI.orders(d, false);
+        UI.inventory(d, false);
+
+        UI.options("d-car", d.inventory.filter(function (i) { return i.category === "Vehicle"; }).map(function (i) { return [i.id, i.name]; }));
+        const drives = d.drives.slice().sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+        UI.rows("drives", drives, function (t) {
+          const close = function (status) { return function () { UI.run("m-drives", function () { Store.closeDrive(t.id, status); }); }; };
+          return [t.customer, t.vehicle, UI.date(t.date), t.time, UI.tag(t.status),
+            t.status === "Booked" ? [UI.button("Complete", close("Completed")), UI.button("Cancel", close("Cancelled"), true)] : []];
+        }, "No test drives booked.");
+
+        UI.rows("tickets", d.tickets, function (t) {
+          let last = t.note;
+          if (t.status === "Open") {
+            const input = el("input", { className: "inline", placeholder: "How was it solved?", value: drafts[t.id] || "" });
+            input.setAttribute("aria-label", "Resolution for " + t.customer);
+            input.addEventListener("input", function () { drafts[t.id] = input.value; });
+            last = [input, UI.button("Resolve", function () { UI.run("m-tickets", function () { Store.resolveTicket(t.id, input.value); }); })];
+          }
+          return [t.customer, t.subject, UI.tag(t.priority), UI.tag(t.status), last];
+        }, "No support requests.");
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login | Empower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="auth.css">
+</head>
+<body class="auth-page">
+
+<main class="auth-card">
+  <div class="logo" aria-label="Empower"><span></span><span></span><span></span></div>
+  <h1>Welcome back</h1>
+  <p class="sub">Sign in to continue to Empower.</p>
+
+  <form id="login-form" novalidate>
+    <label for="username">Username or email</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+
+    <label for="password">Password</label>
+    <div class="pw">
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="button" id="toggle" aria-label="Show password">Show</button>
+    </div>
+
+    <p id="message" role="alert" aria-live="polite"></p>
+    <button type="submit" class="submit" id="submit">Login</button>
+  </form>
+
+  <p class="switch">Don't have an account? <a href="register.html">Register</a></p>
+</main>
+
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  
+  const existing = getSession();
+  if (existing) openDashboard(existing.role);
+
+  const form = document.getElementById("login-form");
+  const message = document.getElementById("message");
+  const userInput = document.getElementById("username");
+  const passInput = document.getElementById("password");
+  const submit = document.getElementById("submit");
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    message.textContent = "";
+    if (!userInput.value.trim() || !passInput.value) {
+      message.textContent = "Please enter your username and password.";
+      return;
+    }
+    submit.disabled = true;
+    try {
+      const session = await login(userInput.value.trim(), passInput.value);
+      if (session) {
+        openDashboard(session.role);
+        return;
+      }
+      message.textContent = "Invalid username or password.";
+      passInput.value = "";
+      passInput.focus();
+    } catch (err) {
+      message.textContent = "Something went wrong. Please try again.";
+    }
+    submit.disabled = false;
+  });
+
+  document.getElementById("toggle").addEventListener("click", function () {
+    const show = passInput.type === "password";
+    passInput.type = show ? "text" : "password";
+    this.textContent = show ? "Hide" : "Show";
+    this.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+</script>
+</body>
+</html>

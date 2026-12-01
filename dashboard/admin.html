@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Empower</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="../js/db.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/ui.js"></script>
+  <script>var session = requireRole("admin");</script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a href="../home.html" class="logo" aria-label="Empower home"><span></span><span></span><span></span></a>
+      <span class="badge">Role: admin</span>
+    </div>
+    <div class="who">
+      <span>Signed in as <b id="who"></b></span>
+      <button id="logout" class="out" type="button">Logout</button>
+    </div>
+  </header>
+  <main>
+    <h1>Welcome to the Admin Dashboard</h1>
+    <p class="lead">Full access: manage users, roles, orders and settings.</p>
+    <div class="stats">
+      <div class="stat"><small>Total users</small><strong id="s-total">0</strong></div>
+      <div class="stat"><small>Admins</small><strong id="s-admin">0</strong></div>
+      <div class="stat"><small>Staff</small><strong id="s-staff">0</strong></div>
+      <div class="stat"><small>Customers</small><strong id="s-user">0</strong></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Delivered sales</small><strong id="r-sales">0</strong></div>
+      <div class="stat"><small>Open orders</small><strong id="r-open">0</strong></div>
+      <div class="stat"><small>Low-stock items</small><strong id="r-low">0</strong></div>
+      <div class="stat"><small>Open support requests</small><strong id="r-tickets">0</strong></div>
+    </div>
+    <section class="panel">
+      <h2>User management</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Joined</th><th></th></tr></thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+      <p id="msg" role="alert"></p>
+    </section>
+    <section class="panel">
+      <h2>Admin permissions</h2>
+      <div class="perms"><a class="chip" href="#users">Manage users</a><a class="chip" href="#users">Change roles</a><a class="chip" href="#sec-reports">View reports</a><a class="chip" href="#sec-inventory">Edit inventory</a><a class="chip" href="#sec-orders">Handle orders</a><a class="chip" href="#sec-settings">System settings</a></div>
+    </section>
+    <div class="grid2" id="sec-reports">
+      <section class="panel">
+        <h2>Sales report</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Order status</th><th>Orders</th><th>Value</th></tr></thead>
+          <tbody id="report"></tbody>
+        </table>
+      </div>
+        <p class="sub-text" id="r-summary" style="margin-top:12px"></p>
+      </section>
+      <section class="panel">
+        <h2>Recent activity</h2>
+        <ul class="list" id="log"></ul>
+      </section>
+    </div>
+    <section class="panel" id="sec-inventory">
+      <h2>Inventory</h2>
+      <form class="row-form" id="f-item" novalidate>
+        <label>Item name<input name="name"></label>
+        <label>Category<select name="category"><option>Vehicle</option><option>Part</option><option>Service</option></select></label>
+        <label>Price<input name="price" type="number" min="0" step="any"></label>
+        <label>Stock<input name="stock" type="number" min="0"></label>
+        <button class="btn-s primary">Add item</button>
+      </form>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+          <tbody id="inventory"></tbody>
+        </table>
+      </div>
+      <p id="m-inventory" class="note" role="status"></p>
+    </section>
+    <section class="panel" id="sec-orders">
+      <h2>Orders</h2>
+      <form class="row-form" id="f-order" novalidate>
+        <label>Customer<input name="customer" list="customers"></label>
+        <label>Item<select name="itemId" id="o-item"></select></label>
+        <label>Quantity<input name="qty" type="number" min="1" value="1"></label>
+        <label>Delivery date<input name="due" type="date"></label>
+        <button class="btn-s primary">Create order</button>
+      </form>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Order</th><th>Customer</th><th>Item</th><th>Total</th><th>Delivery</th><th>Status</th><th></th></tr></thead>
+          <tbody id="orders"></tbody>
+        </table>
+      </div>
+      <p id="m-orders" class="note" role="status"></p>
+    </section>
+    <section class="panel" id="sec-tasks">
+      <h2>Staff tasks</h2>
+      <form class="row-form" id="f-task" novalidate>
+        <label>Task<input name="title"></label>
+        <label>Assign to<select name="assignee" id="t-assignee"></select></label>
+        <label>Due date<input name="due" type="date"></label>
+        <button class="btn-s primary">Assign task</button>
+      </form>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Assigned to</th><th>Due</th><th>Status</th><th></th></tr></thead>
+          <tbody id="tasklist"></tbody>
+        </table>
+      </div>
+      <p id="m-tasks" class="note" role="status"></p>
+    </section>
+    <section class="panel" id="sec-settings">
+      <h2>System settings</h2>
+      <form class="row-form" id="f-settings" novalidate>
+        <label>Currency<select name="currency"><option>USD</option><option>PHP</option><option>IDR</option></select></label>
+        <label>Low-stock level<input name="lowStock" type="number" min="0"></label>
+        <label>Test drives per day<input name="maxDrives" type="number" min="1"></label>
+        <label class="check"><input name="staffCancel" type="checkbox">Staff can cancel orders</label>
+        <button class="btn-s primary">Save settings</button>
+      </form>
+      <p class="sub-text">Changing the currency changes the symbol only. Prices are not converted.</p>
+      <p id="m-settings" class="note" role="status"></p>
+    </section>
+    <datalist id="customers"></datalist>
+  </main>
+  <script>
+    if (session) document.getElementById("who").textContent = session.name;
+    document.getElementById("logout").addEventListener("click", logout);
+    const tbody = document.getElementById("users");
+    const msg = document.getElementById("msg");
+
+    function cell(text) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      return td;
+    }
+
+    function render() {
+      const users = Database.listUsers();
+      tbody.innerHTML = "";
+
+      ["admin", "staff", "user"].forEach(function (r) {
+        document.getElementById("s-" + r).textContent = users.filter(function (u) { return u.role === r; }).length;
+      });
+      document.getElementById("s-total").textContent = users.length;
+
+      users.forEach(function (u) {
+        const isSelf = u.id === session.id;
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(u.fullName));
+        tr.appendChild(cell(u.username));
+        tr.appendChild(cell(u.email));
+
+        const roleTd = document.createElement("td");
+        const sel = document.createElement("select");
+        sel.disabled = isSelf;                   
+        sel.setAttribute("aria-label", "Role for " + u.username);
+        ["admin", "staff", "user"].forEach(function (r) {
+          const o = document.createElement("option");
+          o.value = o.textContent = r;
+          o.selected = r === u.role;
+          sel.appendChild(o);
+        });
+        sel.addEventListener("change", function () {
+          try { Database.setRole(u.id, sel.value); msg.textContent = ""; }
+          catch (err) { msg.textContent = err.message; }
+          render();
+        });
+        roleTd.appendChild(sel);
+        tr.appendChild(roleTd);
+
+        tr.appendChild(cell(new Date(u.createdAt).toLocaleDateString()));
+
+        const actTd = document.createElement("td");
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn-s danger";
+        del.textContent = "Delete";
+        del.disabled = isSelf;
+        del.addEventListener("click", function () {
+          if (!confirm("Delete " + u.username + "?")) return;
+          try { Database.deleteUser(u.id); msg.textContent = ""; }
+          catch (err) { msg.textContent = err.message; }
+          render();
+        });
+        actTd.appendChild(del);
+        tr.appendChild(actTd);
+        tbody.appendChild(tr);
+      });
+    }
+    render();
+  </script>
+  <script>
+    if (session) {
+      const $ = UI.$, el = UI.el;
+
+      UI.form("f-item", "m-inventory", Store.addItem);
+      UI.form("f-order", "m-orders", Store.addOrder);
+      UI.form("f-task", "m-tasks", Store.addTask);
+
+      const settings = $("f-settings").elements;
+      function fillSettings() {
+        const s = Store.data().settings;
+        settings.currency.value = s.currency;
+        settings.lowStock.value = s.lowStock;
+        settings.maxDrives.value = s.maxDrives;
+        settings.staffCancel.checked = s.staffCancel;
+      }
+      $("f-settings").addEventListener("submit", function (e) {
+        e.preventDefault();
+        UI.run("m-settings", function () {
+          Store.saveSettings(Object.fromEntries(new FormData(e.target)));
+        });
+      });
+      fillSettings();
+
+      UI.start(function (d) {
+        const sum = function (list) { return list.reduce(function (t, o) { return t + o.total; }, 0); };
+        const by = function (status) { return d.orders.filter(function (o) { return o.status === status; }); };
+
+        $("r-sales").textContent = UI.money(sum(by("Delivered")));
+        $("r-open").textContent = by("Pending").length + by("In progress").length;
+        $("r-low").textContent = d.inventory.filter(function (i) { return i.stock <= d.settings.lowStock; }).length;
+        $("r-tickets").textContent = d.tickets.filter(function (t) { return t.status === "Open"; }).length;
+
+        UI.rows("report", ["Pending", "In progress", "Delivered", "Cancelled"], function (s) {
+          return [UI.tag(s), String(by(s).length), UI.money(sum(by(s)))];
+        });
+        $("r-summary").textContent =
+          "Test drives booked: " + d.drives.filter(function (t) { return t.status === "Booked"; }).length +
+          " · Tasks completed: " + d.tasks.filter(function (t) { return t.done; }).length + " of " + d.tasks.length;
+
+        $("log").replaceChildren.apply($("log"), d.log.length ? d.log.slice(0, 6).map(function (x) {
+          return el("li", {}, [
+            el("span", { textContent: x.who + ": " + x.text }),
+            el("span", { className: "sub-text", textContent: new Date(x.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) })
+          ]);
+        }) : [el("li", { className: "empty", textContent: "No activity yet." })]);
+
+        UI.inventory(d, true);
+        UI.orders(d, true);
+
+        const users = Database.listUsers();
+        UI.options("t-assignee", [["", "All staff"]].concat(users.filter(function (u) { return u.role === "staff"; }).map(function (u) { return [u.id, u.fullName]; })));
+        UI.rows("tasklist", d.tasks, function (t) {
+          const owner = users.find(function (u) { return u.id === t.assignee && u.role === "staff"; });
+          return [t.title, t.assignee === null ? "All staff" : owner ? owner.fullName : "No longer staff", UI.date(t.due), UI.tag(t.done ? "Completed" : "Open"),
+            UI.button("Remove", function () { UI.run("m-tasks", function () { Store.removeTask(t.id); }); }, true)];
+        }, "No tasks yet.");
+      });
+
+      new MutationObserver(UI.refresh).observe($("users"), { childList: true });
+    }
+  </script>
+</body>
+</html>

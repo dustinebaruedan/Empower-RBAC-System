@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard | Empower</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="../js/db.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>var session = requireRole("user");</script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a href="../home.html" class="logo" aria-label="Empower home"><span></span><span></span><span></span></a>
+      <span class="badge">Role: user</span>
+    </div>
+    <div class="who">
+      <span>Signed in as <b id="who"></b></span>
+      <button id="logout" class="out" type="button">Logout</button>
+    </div>
+  </header>
+  <main>
+    <h1>Welcome to the User Dashboard</h1>
+    <p class="lead">Track your orders, test drives and account details.</p>
+    <div class="stats">
+      <div class="stat"><small>My orders</small><strong>2</strong></div>
+      <div class="stat"><small>Next test drive</small><strong style="font-size:20px">Sat, 10:00</strong></div>
+      <div class="stat"><small>Warranty</small><strong style="font-size:20px">Active</strong></div>
+    </div>
+    <div class="grid2">
+      <section class="panel">
+        <h2>My orders</h2>
+        <table>
+          <thead><tr><th>Order</th><th>Item</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>#1042</td><td>Custom exhaust system</td><td><span class="tag open">In progress</span></td></tr>
+            <tr><td>#0987</td><td>Battery tuning</td><td><span class="tag done">Delivered</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="panel">
+        <h2>My account</h2>
+        <ul class="list">
+          <li><span>Name</span><b id="p-name"></b></li>
+          <li><span>Username</span><b id="p-user"></b></li>
+          <li><span>Email</span><b id="p-email"></b></li>
+          <li><span>Role</span><span class="tag user">user</span></li>
+        </ul>
+        <a href="../home.html#contact" class="btn-s back-link">Contact support</a>
+      </section>
+    </div>
+  </main>
+  <script>
+    if (session) document.getElementById("who").textContent = session.name + " (" + session.username + ")";
+    document.getElementById("logout").addEventListener("click", logout);
+    const me = session && Database.getUserById(session.id);
+    if (me) {
+      document.getElementById("p-name").textContent = me.fullName;
+      document.getElementById("p-user").textContent = me.username;
+      document.getElementById("p-email").textContent = me.email;
+    }
+  </script>
+</body>
+</html>
